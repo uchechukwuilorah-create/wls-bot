@@ -6,7 +6,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 BOT_TOKEN = "9168872286:AAHT8dZBzlnyIjAyWkGlyGNXQ5cIt9mBTGE"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzWmH8bTQvGpZpupxgJQ8wupzb3AkrTESvpTVMAF6Nb__ov9U5bbtO8e8cyzf4YwFsCeA/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkBI-87JB0-kygyRdIE_zXidsb3VqtPymFJw7yaWzf18Ww1DTSRmR9b-QLtrFy8pnwLQ/exec"
 SECRET_TOKEN = "gabrielpaschal"
 PRIMARY_ADMIN_ID = 6594744850
 
@@ -156,3 +156,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+            
