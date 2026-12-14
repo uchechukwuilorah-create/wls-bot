@@ -7,7 +7,7 @@ from telegram.ext import Application, MessageHandler, filters, ContextTypes
 import asyncio
 
 BOT_TOKEN = "9168872286:AAHT8dZBzlnyIjAyWkGlyGNXQ5cIt9mBTGE"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHJFgLiHiWaXLAjnDuNMFR7-OFfX0qzmFTIDL0JKhWMDS1DZ9nEbJ1d2daZmY5LVaD/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxp3TNuMgi_FmkUmhzLULQGPxLXt7F1Mbf3dJk3kEOk19gm6qNUPxTTHrlWP9uVtXWw/exec"
 SECRET_TOKEN = "gabrielpaschal"
 
 logging.basicConfig(level=logging.INFO)
@@ -38,7 +38,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "bonus": 0
             }
             result = send_to_sheet(data)
-            await update.message.reply_text("Logged.")
+            await update.message.reply_text(f"Result: {result[:200]}")
 
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
