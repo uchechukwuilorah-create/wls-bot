@@ -1,14 +1,13 @@
 import logging
 import re
 import requests
-from datetime import datetime, time
+from datetime import datetime
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 BOT_TOKEN = "9168872286:AAHT8dZBzlnyIjAyWkGlyGNXQ5cIt9mBTGE"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxp3TNuMgi_FmkUmhzLULQGPxLXt7F1Mbf3dJk3kEOk19gm6qNUPxTTHrlWP9uVtXWw/exec"
 SECRET_TOKEN = "gabrielpaschal"
-PRIMARY_ADMIN_ID = 6594744850
 
 logging.basicConfig(level=logging.INFO)
 
@@ -16,7 +15,6 @@ seen_links = {}
 waiting_for_date = {}
 user_roles = {}
 team_leader_id = None
-daily_posts = []
 
 def extract_tweet_id(url):
     match = re.search(r'/status/(\d+)', url)
@@ -79,23 +77,16 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if tweet_id:
             seen_links[tweet_id] = {"user": user.first_name, "time": datetime.now().strftime("%I:%M %p")}
         pay = get_pay(user.id)
-        post_type = classify_post(text)
         data = {
             "action": "add_post",
             "timestamp": datetime.utcnow().isoformat(),
             "assistant": f"{user.first_name} ({role})",
             "link": url,
-            "type": post_type,
+            "type": classify_post(text),
             "pay": pay,
             "bonus": 0
         }
         send_to_sheet(data)
-        daily_posts.append({
-            "time": datetime.now().strftime("%I:%M %p"),
-            "assistant": f"{user.first_name} ({role})",
-            "type": post_type,
-            "pay": pay
-        })
         await update.message.reply_text(f"Logged: {url}")
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -110,4 +101,30 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif query.data == "bonus_paid":
         waiting_for_date[user_id] = "bonus"
         await query.edit_message_text("Send date range (e.g. 1 Nov 2026 - 3 Nov 2026)")
-    elif query.data == "manage
+    elif query.data == "manage_roles":
+        keyboard = [
+            [InlineKeyboardButton("Set me as TM", callback_data="set_tm")],
+            [InlineKeyboardButton("Set me as TL", callback_data="set_tl")],
+        ]
+        await query.edit_message_text("Choose role:", reply_markup=InlineKeyboardMarkup(keyboard))
+    elif query.data == "set_tm":
+        user_roles[user_id] = "TM"
+        await query.edit_message_text("You are now TM (0.10)")
+    elif query.data == "set_tl":
+        if team_leader_id and team_leader_id != user_id:
+            await query.edit_message_text("There is already a Team Leader.")
+        else:
+            team_leader_id = user_id
+            user_roles[user_id] = "TL"
+            await query.edit_message_text("You are now TL (0.13)")
+    else:
+        await query.edit_message_text("Coming soon.")
+
+def main():
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(MessageHandler(filters.TEXT, handle_message))
+    app.add_handler(CallbackQueryHandler(button_handler))
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
