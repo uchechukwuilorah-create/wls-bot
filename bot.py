@@ -110,47 +110,4 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif query.data == "bonus_paid":
         waiting_for_date[user_id] = "bonus"
         await query.edit_message_text("Send date range (e.g. 1 Nov 2026 - 3 Nov 2026)")
-    elif query.data == "manage_roles":
-        keyboard = [
-            [InlineKeyboardButton("Set me as TM", callback_data="set_tm")],
-            [InlineKeyboardButton("Set me as TL", callback_data="set_tl")],
-        ]
-        await query.edit_message_text("Choose role:", reply_markup=InlineKeyboardMarkup(keyboard))
-    elif query.data == "set_tm":
-        user_roles[user_id] = "TM"
-        await query.edit_message_text("You are now TM (0.10)")
-    elif query.data == "set_tl":
-        if team_leader_id and team_leader_id != user_id:
-            await query.edit_message_text("There is already a Team Leader.")
-        else:
-            team_leader_id = user_id
-            user_roles[user_id] = "TL"
-            await query.edit_message_text("You are now TL (0.13)")
-    elif query.data == "check_views":
-        await query.edit_message_text("Check Views: Coming soon.")
-    elif query.data == "my_accounts":
-        await query.edit_message_text("My Accounts: Send your X username.")
-    else:
-        await query.edit_message_text("Coming soon.")
-
-async def daily_report(context: ContextTypes.DEFAULT_TYPE):
-    if not daily_posts:
-        return
-    report = f"Daily Report - {datetime.now().strftime('%d %b %Y')}\n\n"
-    total = 0
-    for p in daily_posts:
-        report += f"{p['time']} | {p['assistant']} | {p['type']} | ${p['pay']:.2f}\n"
-        total += p['pay']
-    report += f"\nTotal Posts: {len(daily_posts)}\nTotal Pay: ${total:.2f}"
-    await context.bot.send_message(PRIMARY_ADMIN_ID, report)
-    daily_posts.clear()
-
-def main():
-    app = Application.builder().token(BOT_TOKEN).build()
-    app.add_handler(MessageHandler(filters.TEXT, handle_message))
-    app.add_handler(CallbackQueryHandler(button_handler))
-    app.job_queue.run_daily(daily_report, time=time(17, 0))
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
-
-if __name__ == "__main__":
-    main()
+    elif query.data == "manage
