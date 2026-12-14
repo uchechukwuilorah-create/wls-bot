@@ -1,13 +1,14 @@
 import logging
 import re
 import requests
-from datetime import datetime
+from datetime import datetime, time
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 BOT_TOKEN = "9168872286:AAHT8dZBzlnyIjAyWkGlyGNXQ5cIt9mBTGE"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxp3TNuMgi_FmkUmhzLULQGPxLXt7F1Mbf3dJk3kEOk19gm6qNUPxTTHrlWP9uVtXWw/exec"
 SECRET_TOKEN = "gabrielpaschal"
+PRIMARY_ADMIN_ID = 6594744850
 
 logging.basicConfig(level=logging.INFO)
 
@@ -15,6 +16,7 @@ seen_links = {}
 waiting_for_date = {}
 user_roles = {}
 team_leader_id = None
+daily_posts = []
 
 def extract_tweet_id(url):
     match = re.search(r'/status/(\d+)', url)
@@ -45,9 +47,15 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if user.id in waiting_for_date:
         action_type = waiting_for_date.pop(user.id)
-        data = {"action": "mark_settled", "type": action_type, "date_range": text, "tab": "December 2026"}
+        data = {
+            "action": "mark_settled",
+            "type": action_type,
+            "date_range": text,
+            "tab": "December 2026",
+            "assistants": ["All"]
+        }
         result = send_to_sheet(data)
-        await update.message.reply_text(f"Marked as Settled.\n{result[:150]}")
+        await update.message.reply_text(f"Marked as Settled.\n{result[:200]}")
         return
 
     if f"@{context.bot.username}" in text:
@@ -77,16 +85,23 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if tweet_id:
             seen_links[tweet_id] = {"user": user.first_name, "time": datetime.now().strftime("%I:%M %p")}
         pay = get_pay(user.id)
+        post_type = classify_post(text)
         data = {
             "action": "add_post",
             "timestamp": datetime.utcnow().isoformat(),
             "assistant": f"{user.first_name} ({role})",
             "link": url,
-            "type": classify_post(text),
+            "type": post_type,
             "pay": pay,
             "bonus": 0
         }
         send_to_sheet(data)
+        daily_posts.append({
+            "time": datetime.now().strftime("%I:%M %p"),
+            "assistant": f"{user.first_name} ({role})",
+            "type": post_type,
+            "pay": pay
+        })
         await update.message.reply_text(f"Logged: {url}")
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -120,10 +135,23 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await query.edit_message_text("Coming soon.")
 
+async def daily_report(context: ContextTypes.DEFAULT_TYPE):
+    if not daily_posts:
+        return
+    report = f"Daily Report - {datetime.now().strftime('%d %b %Y')}\n\n"
+    total = 0
+    for p in daily_posts:
+        report += f"{p['time']} | {p['assistant']} | {p['type']} | ${p['pay']:.2f}\n"
+        total += p['pay']
+    report += f"\nTotal Posts: {len(daily_posts)}\nTotal Pay: ${total:.2f}"
+    await context.bot.send_message(PRIMARY_ADMIN_ID, report)
+    daily_posts.clear()
+
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(MessageHandler(filters.TEXT, handle_message))
     app.add_handler(CallbackQueryHandler(button_handler))
+    app.job_queue.run_daily(daily_report, time=time(17, 0))
     app.run_polling()
 
 if __name__ == "__main__":
