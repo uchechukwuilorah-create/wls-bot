@@ -1,4 +1,5 @@
 import logging
+import logging
 import re
 import requests
 from datetime import datetime
@@ -15,9 +16,10 @@ logging.basicConfig(level=logging.INFO)
 def send_to_sheet(data):
     data["token"] = SECRET_TOKEN
     try:
-        requests.post(APPS_SCRIPT_URL, json=data, timeout=15)
-    except:
-        pass
+        r = requests.post(APPS_SCRIPT_URL, json=data, timeout=15)
+        return r.text
+    except Exception as e:
+        return str(e)
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.text:
@@ -36,8 +38,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "pay": 0.10,
                 "bonus": 0
             }
-            send_to_sheet(data)
-            await update.message.reply_text("Logged.")
+            result = send_to_sheet(data)
+            await update.message.reply_text(f"Result: {result[:200]}")
 
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
