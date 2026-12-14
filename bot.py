@@ -37,49 +37,38 @@ def send_to_sheet(data):
         r = requests.post(APPS_SCRIPT_URL, json=data, timeout=15)
         return r.json()
     except Exception as e:
-        logger.error(f"Sheet error: {e}")
+        logger.error("Sheet error: %s", e)
         return {"status": "error"}
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.text:
         return
-
     text = update.message.text
     user = update.message.from_user
-
     urls = re.findall(r'https?://(?:x\.com|twitter\.com)/\S+', text)
     if not urls:
         return
-
     for url in urls:
         clean = clean_url(url)
         tweet_id = extract_tweet_id(url)
-
         if tweet_id and tweet_id in seen_links:
-            await update.message.reply_text(
-                f"Repeated post link\n@{user.username or user.first_name} this link was already sent — this post won't count for payment.\n{clean}"
-            )
+            await update.message.reply_text(f"Repeated post link\n@{user.username or user.first_name} this link was already sent — this post won't count for payment.\n{clean}")
             continue
-
         if tweet_id:
             seen_links.add(tweet_id)
-
         assistant = f"{user.first_name} (@{user.username})" if user.username else user.first_name
         post_type = classify_post(text, url)
-        pay = 0.10
-
         data = {
             "action": "add_post",
             "timestamp": datetime.utcnow().isoformat(),
             "assistant": assistant,
             "link": clean,
             "type": post_type,
-            "pay": pay,
+            "pay": 0.10,
             "bonus": 0
         }
-
         result = send_to_sheet(data)
-        logger.info(f"Logged: {clean} -> {result}")
+        logger.info("Logged: %s -> %s", clean, result)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("WLS Bot is running.")
