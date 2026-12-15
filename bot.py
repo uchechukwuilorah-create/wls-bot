@@ -1,7 +1,7 @@
 import logging
 import re
 import requests
-from datetime import datetime, time
+from datetime import datetime
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
@@ -16,7 +16,6 @@ seen_links = {}
 waiting_for_date = {}
 user_roles = {}
 team_leader_id = None
-daily_posts = []
 
 def extract_tweet_id(url):
     match = re.search(r'/status/(\d+)', url)
@@ -96,12 +95,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "bonus": 0
         }
         send_to_sheet(data)
-        daily_posts.append({
-            "time": datetime.now().strftime("%I:%M %p"),
-            "assistant": f"{user.first_name} ({role})",
-            "type": post_type,
-            "pay": pay
-        })
         await update.message.reply_text(f"Logged: {url}")
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -135,25 +128,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await query.edit_message_text("Coming soon.")
 
-async def daily_report(context: ContextTypes.DEFAULT_TYPE):
-    if not daily_posts:
-        return
-    report = f"Daily Report - {datetime.now().strftime('%d %b %Y')}\n\n"
-    total = 0
-    for p in daily_posts:
-        report += f"{p['time']} | {p['assistant']} | {p['type']} | ${p['pay']:.2f}\n"
-        total += p['pay']
-    report += f"\nTotal Posts: {len(daily_posts)}\nTotal Pay: ${total:.2f}"
-    await context.bot.send_message(PRIMARY_ADMIN_ID, report)
-    daily_posts.clear()
+async def post_init(application: Application):
+    await application.bot.delete_webhook(drop_pending_updates=True)
 
 def main():
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
     app.add_handler(MessageHandler(filters.TEXT, handle_message))
     app.add_handler(CallbackQueryHandler(button_handler))
-    app.job_queue.run_daily(daily_report, time=time(17, 0))
-    app.run_polling()
+    app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
-            
